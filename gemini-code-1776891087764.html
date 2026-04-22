@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Google</title>
+    <style>
+        :root {
+            --gold: #ffcc00;
+            --bg-panel: rgba(15, 15, 15, 0.98);
+            --item-bg: #222;
+        }
+
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: sans-serif; overflow: hidden; background: #fff; }
+
+        /* --- Google Fake UI --- */
+        #google-fake {
+            display: flex; flex-direction: column; align-items: center; padding-top: 15vh;
+            width: 100%; height: 100%; background: #fff; transition: 0.5s;
+        }
+        .google-logo { width: 270px; margin-bottom: 30px; }
+        .search-box {
+            width: 90%; max-width: 580px; height: 44px; border: 1px solid #dfe1e5;
+            border-radius: 24px; display: flex; align-items: center; padding: 0 20px;
+            box-shadow: none; transition: 0.2s;
+        }
+        .search-box:hover { box-shadow: 0 1px 6px rgba(32,33,36,0.28); }
+        .search-icon { color: #9aa0a6; margin-right: 10px; }
+        .footer-fake { position: absolute; bottom: 0; width: 100%; height: 50px; background: #f2f2f2; border-top: 1px solid #dadce5; }
+
+        /* --- Panel Gold Edition --- */
+        #main-panel {
+            display: none; position: fixed; top: 10%; left: 50%;
+            transform: translateX(-50%); width: 320px;
+            background: var(--bg-panel); border: 1px solid var(--gold);
+            color: white; z-index: 9999; box-shadow: 0 0 50px rgba(0,0,0,1);
+            border-radius: 8px; overflow: hidden;
+        }
+
+        .header {
+            padding: 15px; display: flex; justify-content: space-between;
+            align-items: center; border-bottom: 2px solid var(--gold);
+            font-weight: bold; background: #111; cursor: move; touch-action: none;
+        }
+
+        .inject-area { padding: 10px; background: #000; text-align: center; }
+        #btn-inject {
+            width: 100%; padding: 12px; background: transparent; border: 1px solid var(--gold);
+            color: var(--gold); font-weight: bold; cursor: pointer; transition: 0.3s;
+        }
+        #btn-inject.done { border-color: #00ff00; color: #00ff00; }
+
+        .content { 
+            padding: 10px; max-height: 350px; overflow-y: auto;
+            opacity: 0.3; pointer-events: none; transition: 0.3s;
+        }
+        .content.unlocked { opacity: 1; pointer-events: auto; }
+
+        .menu-item {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--item-bg); padding: 12px; margin-bottom: 8px;
+            border-radius: 6px; font-size: 14px; border-left: 3px solid var(--gold);
+        }
+
+        /* Gold Switch */
+        .switch {
+            width: 42px; height: 22px; background: #444;
+            border-radius: 20px; position: relative; cursor: pointer;
+        }
+        .switch.active { background: var(--gold); }
+        .dot {
+            width: 18px; height: 18px; background: #fff;
+            border-radius: 50%; position: absolute; top: 2px; left: 2px; transition: 0.2s;
+        }
+        .switch.active .dot { left: 22px; }
+
+        .console-log {
+            background: #000; height: 80px; padding: 10px;
+            font-family: monospace; font-size: 10px; color: var(--gold);
+            border-top: 1px solid #333; overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="google-fake">
+        <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png" class="google-logo">
+        <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <span style="color:#9aa0a6">ค้นหาด้วย Google หรือพิมพ์ URL</span>
+        </div>
+        <div class="footer-fake"></div>
+    </div>
+
+    <div id="main-panel">
+        <div class="header" id="drag-handle">
+            <span style="color:var(--gold)">NICK67 GOLD PRIVATE</span>
+            <span style="font-size: 10px; color:#00ff00;">● STB V4</span>
+        </div>
+
+        <div class="inject-area">
+            <button id="btn-inject" onclick="startInjection()">INITIALIZE SYSTEM</button>
+        </div>
+
+        <div class="content" id="menu-content">
+            <div class="menu-item"><span>ANTI-LAG FPS</span> <div class="switch" onclick="toggle(this, 'FPS')"><div class="dot"></div></div></div>
+            <div class="menu-item"><span>STABLE AIM</span> <div class="switch" onclick="toggle(this, 'AIM')"><div class="dot"></div></div></div>
+            <div class="menu-item"><span>AUTO HEAD 75%</span> <div class="switch" onclick="toggle(this, 'HEAD')"><div class="dot"></div></div></div>
+            <div class="menu-item"><span>BYPASS SECURITY</span> <div class="switch active" onclick="toggle(this, 'BYPASS')"><div class="dot"></div></div></div>
+        </div>
+
+        <div class="console-log" id="console-display">
+            <div id="log-content"></div>
+        </div>
+    </div>
+
+    <script>
+        const clickSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3');
+        let isInjected = false;
+        let lastTap = 0;
+
+        // --- ระบบตรวจจับ 3 นิ้ว 2 ครั้ง ---
+        document.addEventListener('touchstart', function(e) {
+            if (e.touches.length === 3) {
+                let now = new Date().getTime();
+                let timesince = now - lastTap;
+                if ((timesince < 500) && (timesince > 0)) {
+                    // ปลดล็อค Panel
+                    document.getElementById('main-panel').style.display = 'block';
+                    addLog("Access Granted. Developer: นิก67");
+                }
+                lastTap = now;
+            }
+        });
+
+        function startInjection() {
+            if(isInjected) return;
+            const btn = document.getElementById('btn-inject');
+            btn.innerText = "INJECTING... 5s";
+            let t = 5;
+            const timer = setInterval(() => {
+                t--;
+                btn.innerText = `INJECTING... ${t}s`;
+                addLog(`นิก67: Loading offset 0x${Math.random().toString(16).substr(2,4)}`);
+                if(t <= 0) {
+                    clearInterval(timer);
+                    isInjected = true;
+                    btn.innerText = "SYSTEM INJECTED";
+                    btn.className = "done";
+                    document.getElementById('menu-content').className = "content unlocked";
+                    addLog("Gold Edition Ready.");
+                }
+            }, 1000);
+        }
+
+        function toggle(el, feature) {
+            if(!isInjected) return;
+            el.classList.toggle('active');
+            clickSound.currentTime = 0; clickSound.play();
+            addLog(`Status: ${feature} Updated`);
+        }
+
+        function addLog(text) {
+            const container = document.getElementById('log-content');
+            const line = document.createElement('div');
+            line.innerHTML = `> ${text}`;
+            container.appendChild(line);
+            document.getElementById('console-display').scrollTop = 9999;
+            if(container.childElementCount > 4) container.removeChild(container.firstChild);
+        }
+
+        // ระบบลากขยับ
+        const panel = document.getElementById("main-panel");
+        const handle = document.getElementById("drag-handle");
+        let active = false, currentX, currentY, initialX, initialY, xOffset = 0, yOffset = 0;
+
+        function dragStart(e) {
+            const clientX = e.type === "touchstart" ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type === "touchstart" ? e.touches[0].clientY : e.clientY;
+            initialX = clientX - xOffset; initialY = clientY - yOffset;
+            if (e.target === handle || handle.contains(e.target)) active = true;
+        }
+        function dragEnd() { initialX = currentX; initialY = currentY; active = false; }
+        function drag(e) {
+            if (active) {
+                const clientX = e.type === "touchmove" ? e.touches[0].clientX : e.clientX;
+                const clientY = e.type === "touchmove" ? e.touches[0].clientY : e.clientY;
+                currentX = clientX - initialX; currentY = clientY - initialY;
+                xOffset = currentX; yOffset = currentY;
+                panel.style.transform = `translate(calc(-50% + ${currentX}px), ${currentY}px)`;
+            }
+        }
+        window.addEventListener("mousedown", dragStart); window.addEventListener("mousemove", drag); window.addEventListener("mouseup", dragEnd);
+        window.addEventListener("touchstart", dragStart, {passive: false}); window.addEventListener("touchmove", drag, {passive: false}); window.addEventListener("touchend", dragEnd);
+    </script>
+</body>
+</html>
